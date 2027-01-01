@@ -2,6 +2,8 @@
 # Created with: fly sprites create yard --config fly.toml
 # The Sprite carries a durable disk, a public http service on 8080,
 # a strict egress policy, and dusk/dawn automations in Asia/Tokyo.
+# Apply order when Fly auth lands: scripts/deploy.sh (which runs
+# scripts/egress.sh and scripts/automations.sh after the service is up).
 
 app = "yard"
 primary_region = "nrt"
@@ -15,3 +17,5 @@ primary_region = "nrt"
     port = 8080
     type = "http"
     path = "/api/status"
+    interval = "30s"
+    timeout = "5s"
