@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install (no-op; zero dependencies)
+        run: npm install
+
+      - name: Run tests (only when the suite is ready)
+        run: |
+          # The test suite is being built in parallel. If test/ is empty, or the
+          # module under test (src/decide.js) is not on this branch yet, skip
+          # honestly instead of failing on an unfinished suite. As soon as both
+          # are present, CI runs npm test for real and failures go red.
+          if ! find test -maxdepth 1 -type f \( -name '*.test.js' -o -name '*.test.mjs' \) 2>/dev/null | grep -q .; then
+            echo "No test files in test/ yet — skipping npm test until the suite lands."
+            exit 0
+          fi
+          if [ ! -f src/decide.js ]; then
+            echo "test/ has files but src/decide.js is not on this branch yet — skipping npm test until the module lands."
+            exit 0
+          fi
+          npm test

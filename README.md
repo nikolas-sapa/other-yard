@@ -12,26 +12,47 @@ Tap **Leave the food**. The page splits. Left is the forked Sprite: the other ya
 
 ## Live URL
 
-<!-- Live URL of the running Sprite lands here before submission -->
+**LIVE_URL** <!-- Placeholder. The public URL of the running `yard` Sprite lands here before submission tonight. Until then this slot is empty on purpose. -->
 
 ## Run it
 
 ```sh
+git clone https://github.com/nikolas-sapa/other-yard.git
+cd other-yard
 npm install
 npm test          # decision-table tests, fail-closed checks
 npm start         # serves the courtyard on :8080
 ```
 
-Deployed to a Fly.io Sprite with `fly sprites create yard` (see [SPEC.md](SPEC.md) for the Sprite architecture: durable disk, public http service on 8080, dusk/dawn automations in `Asia/Tokyo`, checkpoint before every decision).
+That is the whole local loop: zero runtime dependencies, Node >= 20. The Sprite deploy path is
+`scripts/deploy.sh` (lands tonight with the deploy work; the manual equivalent is
+`fly sprites create yard`). It creates the Sprite named `yard` with a durable disk, a public http
+service on 8080, dusk/dawn automations in `Asia/Tokyo`, a checkpoint before every decision, and
+connector grants for GitHub and OpenRouter. Keys never sit on the VM — connector calls go through
+the Sprites gateway (see [SPEC.md](SPEC.md) and [docs/SPRITES.md](docs/SPRITES.md)).
 
 ## How it works
 
+Other Yard runs on one Fly.io Sprite, `yard`, which sleeps between visits and wakes when someone opens the public URL. The model proposes a label for the resident's impulse, but the code decides against the wildlife rule pack in [`RULES.md`](RULES.md). When the impulse is allowed, `yard` checkpoints and writes a line to the night log on its persistent disk, and the courtyard stays quiet. When the impulse is refused, `yard` checkpoints first, forks itself to a second Sprite called `other-yard`, and the fork — only the fork — applies the refused action to its own disk: the UI shows both courtyards side by side, so the judge sees exactly what the wrong rescue would have done while this yard stays unchanged. The fork is destroyed after the proof beat, so the org never holds more than `yard` plus one fork within the free-plan cap.
+
+The loop, step by step:
 1. Judge opens the public URL. The sleeping `yard` Sprite wakes.
 2. The judge taps the animal they see, then an impulse.
 3. The model proposes a label for the impulse. **Code decides** against the rule pack in [`RULES.md`](RULES.md).
 4. Allowed impulse: `yard` checkpoints, writes the night log, stays quiet.
 5. Refused impulse: `yard` checkpoints, forks to `other-yard`, the fork applies the refused action to its own disk, and the UI shows both yards. `yard` itself never applies the refused action.
 6. The fork is destroyed after the proof, so the org stays within the free-plan Sprite cap.
+
+## Measured numbers
+
+Filled in from the benchmark runs before submission. The slots stay empty until then — every number here and on screen is measured, never estimated (see [DEMO.md](DEMO.md) and issue #24).
+
+| Metric | Value | Runs | Machine / plan |
+|---|---|---|---|
+| Wake time (sleeping `yard` → courtyard rendered) | *measured before submission* | *measured before submission* | *measured before submission* |
+| Fork time (checkpoint → `other-yard` live) | *measured before submission* | *measured before submission* | *measured before submission* |
+| Checkpoint time (decision → checkpoint id) | *measured before submission* | *measured before submission* | *measured before submission* |
+| One-loop token cost (connector calls + model tokens) | *measured before submission* | *measured before submission* | *measured before submission* |
 
 ## Repo map
 
@@ -42,8 +63,13 @@ Deployed to a Fly.io Sprite with `fly sprites create yard` (see [SPEC.md](SPEC.m
 | [RULES.md](RULES.md) | Official wildlife rules the agent is allowed to cite, with sources |
 | [DEMO.md](DEMO.md) | The judge path, beat by beat, with fallbacks |
 | [docs/SPRITES.md](docs/SPRITES.md) | Which Sprite capabilities are load-bearing |
+| [CREDITS.md](CREDITS.md) | Full credits: font, platform, connectors, rule sources |
 | [AGENTS.md](AGENTS.md) | Rules for coding agents in this repo |
 | [Issues](../../issues) | The build board. One agent, one issue. |
+
+## Credits
+
+Built on Fly.io Sprites — the forks, checkpoints, sleep/wake, automations, and connector gateway are the product, not hosting. Geist Sans and Geist Mono by Vercel (SIL OFL 1.1). The wildlife rules cite Sapporo, Kiyota, Hokkaido, and Hokuto official pages; full attribution and source links are in [CREDITS.md](CREDITS.md).
 
 ## Scope notes
 
