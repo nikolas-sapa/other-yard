@@ -9,6 +9,12 @@
 //   - Gateway URL on Sprites 2:
 //       http://sprite.internal/v1/gateway/<provider>/<connection_id>/<path>
 //
+// CONNECTORS (live-verified from inside `yard`, 1 Jan 2027):
+//   - github: GET <gateway>/github/<connection_id>/repos/... (unchanged)
+//   - custom_api -> Anthropic: POST <gateway>/custom_api/<connection_id>/v1/messages
+//     with `anthropic-version: 2023-06-01`. NO Authorization header — the
+//     gateway identifies the calling Sprite and attaches the credential.
+//
 // CLI VERIFICATION NEEDED:
 //   - `GET http://sprite.internal/v1/gateway/list` is documented (connectors
 //     page) and returns connections/restricted/available groups. The exact
@@ -22,7 +28,20 @@
 const GATEWAY_BASE = process.env.SPRITES_GATEWAY_BASE || 'http://sprite.internal/v1/gateway';
 const REPO = process.env.OTHER_YARD_GITHUB_REPO || 'nikolas-sapa/other-yard';
 const REF = process.env.OTHER_YARD_GITHUB_REF || 'main';
-export const OPENROUTER_MODEL = process.env.OTHER_YARD_OPENROUTER_MODEL || 'openai/gpt-4o-mini';
+// Live-verified (from inside `yard`, 1 Jan 2027): the model proposal goes
+// through a custom_api connection to Anthropic, model claude-haiku-4-5.
+export const MODEL = process.env.OTHER_YARD_MODEL || 'claude-haiku-4-5';
+const ANTHROPIC_VERSION = '2023-06-01';
+
+/**
+ * Measured loop cost for the proof strip / benchmark pass (issue #24 feeds
+ * the numbers; we supply the raw counters). Counts connector calls through
+ * the gateway and model tokens reported by the provider.
+ */
+const loopCost = { modelCalls: 0, connectorCalls: 0, tokensIn: 0, tokensOut: 0 };
+export function loopCostSnapshot() {
+  return { ...loopCost };
+}
 
 const connectionCache = new Map();
 
@@ -53,10 +72,17 @@ export async function gatewayFetch(provider, connectionId, path, init = {}) {
     throw new Error('provider key found in environment; refusing gateway call');
   }
   const url = gatewayUrl(provider, connectionId, path);
-  return fetchImpl(url, { ...rest, headers });
+  const res = await fetchImpl(url, { ...rest, headers });
+  if (res.ok) loopCost.connectorCalls++;
+  return res;
 }
 
-/** Find the connection_id for a provider via the documented /gateway/list. */
+/**
+ * Find the connection_id for a provider via the documented /gateway/list.
+ * Live-verified: connections-bucket entries carry gateway_base_url + id.
+ * For custom_api, prefer the entry whose display_name or
+ * provider_account_id is anthropic; fall back to any custom_api entry.
+ */
 export async function findConnectionId(provider, fetchImpl = fetch) {
   if (connectionCache.has(provider)) return connectionCache.get(provider);
   const res = await fetchImpl(`${GATEWAY_BASE}/list`);
@@ -66,11 +92,20 @@ export async function findConnectionId(provider, fetchImpl = fetch) {
     ...(body.connections ?? []),
     ...(body.restricted ?? []),
   ];
-  const entry = entries.find(
+  const candidates = entries.filter(
     (c) =>
       (c.provider ?? c.connector ?? '').toLowerCase() === provider.toLowerCase() &&
       c.gateway_base_url !== undefined,
   );
+  let entry = candidates[0];
+  if (provider.toLowerCase() === 'custom_api' && candidates.length > 1) {
+    entry =
+      candidates.find(
+        (c) =>
+          /anthropic/i.test(String(c.display_name ?? '')) ||
+          /anthropic/i.test(String(c.provider_account_id ?? '')),
+      ) ?? entry;
+  }
   const id = entry?.connection_id ?? entry?.id;
   if (!id) throw new Error(`no connected ${provider} connector found`);
   connectionCache.set(provider, id);
@@ -107,36 +142,64 @@ export async function githubFetchRulePack({ fetchImpl = fetch } = {}) {
 }
 
 /**
- * Ask OpenRouter (through the gateway — NO key on this VM) to propose a short
- * impulse label. The model proposes; code decides. Never applies the rule.
- * Returns the label string, or null if the gateway call fails (fail closed
- * upstream: the decision table still runs without the proposal).
+ * Ask the model (through the gateway — NO key on this VM, the gateway
+ * injects the credential) to propose a short impulse label. Live-verified
+ * path: POST <gateway>/custom_api/<connection_id>/v1/messages with
+ * `anthropic-version: 2023-06-01`, model claude-haiku-4-5, max_tokens 50.
+ * The model proposes; code decides. Never applies the rule.
+ *
+ * Returns {label, usage} on success, or null on ANY failure (fail closed:
+ * the decision table runs without the proposal, visibly). Token usage from
+ * the provider feeds the loop-cost counters.
  */
-export async function openRouterChat(messages, { fetchImpl = fetch } = {}) {
+export async function modelPropose(messages, { fetchImpl = fetch } = {}) {
   try {
-    const connectionId = await findConnectionId('openrouter', fetchImpl);
-    const res = await gatewayFetch('openrouter', connectionId, 'api/v1/chat/completions', {
+    const connectionId = await findConnectionId('custom_api', fetchImpl);
+    const res = await gatewayFetch('custom_api', connectionId, 'v1/messages', {
       fetchImpl,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': ANTHROPIC_VERSION,
+      },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
+        model: MODEL,
+        max_tokens: 50,
         messages,
-        max_tokens: 20,
-        temperature: 0,
       }),
     });
-    if (!res.ok) throw new Error(`gateway openrouter call failed: ${res.status}`);
+    if (!res.ok) throw new Error(`gateway model call failed: ${res.status}`);
     const body = await res.json();
-    const label = body?.choices?.[0]?.message?.content;
-    if (typeof label !== 'string') throw new Error('openrouter response had no content');
-    return label.trim().toLowerCase();
+    const label = (body?.content ?? [])
+      .filter((b) => b.type === 'text')
+      .map((b) => b.text)
+      .join(' ')
+      .trim()
+      .toLowerCase();
+    if (!label) throw new Error('model response had no text content');
+    const usage = body?.usage ?? {};
+    loopCost.modelCalls++;
+    loopCost.tokensIn += usage.input_tokens ?? 0;
+    loopCost.tokensOut += usage.output_tokens ?? 0;
+    return { label, usage };
   } catch {
     return null;
   }
 }
 
-/** Connector names the status line may show. Static for v1 (SPEC.md). */
+/**
+ * Deprecated name kept for the stable export contract; same behavior.
+ * Returns just the label string (or null) instead of the full result.
+ */
+export async function openRouterChat(messages, opts = {}) {
+  const result = await modelPropose(messages, opts);
+  return result ? result.label : null;
+}
+
+/**
+ * Connector names the status line may show. Live-verified: GitHub connector
+ * plus the Anthropic model proposal through a custom_api connection.
+ */
 export function connectorNames() {
-  return ['github', 'openrouter'];
+  return ['github', 'anthropic (custom_api)'];
 }

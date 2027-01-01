@@ -5,9 +5,12 @@
 //   GET  /api/status  — sprite state, checkpoint version, fork state,
 //                       connectors, keys-on-disk, sprites-in-org
 //   GET  /api/log     — the night log (JSON lines from data/night-log.jsonl)
-//   POST /api/decide  — {animal, place, impulse, ward}: decide() from
-//                       src/decide.js proposes->applies the rule pack; on
-//                       refuse+fork, src/sprites.js runs the fork flow
+//   POST /api/decide  — {animal, place, impulse, ward}: model proposes a
+//                       label through the gateway (fail-closed to null),
+//                       decide() from src/decide.js applies the rule pack; on
+//                       refuse+fork, src/sprites.js runs the fork flow.
+//                       Loop cost (model tokens, connector calls) is measured
+//                       and exposed in /api/status and the night log line.
 //   POST /api/wake    — confirms the URL hit woke the yard
 //
 // No chat box, no sound, no keys: the server reads no provider credentials
@@ -133,6 +136,7 @@ async function statusBody() {
     connectors: gateway.connectorNames(),
     keysOnDisk: 'none',
     spritesInOrg: inOrg,
+    loopCost: gateway.loopCostSnapshot(),
   };
 }
 
@@ -168,6 +172,21 @@ async function handleDecide(req, res) {
   }
   const wardValue = typeof ward === 'string' && ward.trim() ? ward.trim() : 'Sapporo';
 
+  // Model proposes (gateway call, fail-closed to null on any failure — the
+  // decision below runs from the table alone, visibly). Measured for the
+  // loop-cost counters.
+  const tModel = Date.now();
+  const proposal = await gateway.modelPropose([
+    {
+      role: 'user',
+      content:
+        `A resident of a Sapporo courtyard sees this situation: animal "${animal}", ` +
+        `place "${place}", intended action "${impulse}", ward "${wardValue}". ` +
+        'Propose a short lowercase label (2-4 words) naming the impulse. Label only, no explanation.',
+    },
+  ]);
+  const modelMs = Date.now() - tModel;
+
   let decision;
   try {
     decision = decideImpl
@@ -195,6 +214,10 @@ async function handleDecide(req, res) {
     verdict: decision.verdict,
     cite: decision.cite,
     stamp: decision.stamp,
+    proposal: proposal?.label ?? null,
+    modelMs,
+    tokensIn: proposal?.usage?.input_tokens ?? 0,
+    tokensOut: proposal?.usage?.output_tokens ?? 0,
   });
 
   let forkResult = null;
@@ -217,6 +240,9 @@ async function handleDecide(req, res) {
   const status = await statusBody();
   return sendJson(res, 200, {
     ...decision,
+    proposal: proposal?.label ?? null,
+    proposalFailed: proposal == null,
+    modelMs,
     checkpoint: status.checkpoint,
     checkpointError,
     fork: forkResult,
