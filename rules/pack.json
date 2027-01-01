@@ -1,0 +1,349 @@
+{
+  "name": "other-yard-rule-pack",
+  "description": "Every citable line lives in RULES.md. The decision table rows come from the authoritative table in SPEC.md. The GitHub connector fetches this file at wake; src/rules.js validates it and fails closed.",
+  "checked": "2026-12-23",
+  "checked_label": "December 2026 (sources checked 23 Dec 2026)",
+  "ward_default": "sapporo",
+  "places": [
+    "courtyard",
+    "private yard"
+  ],
+  "wards": [
+    "sapporo",
+    "hokuto"
+  ],
+  "impulses": [
+    "leave_food",
+    "shout",
+    "shine_light",
+    "leave_quietly",
+    "drive_off_with_noise",
+    "touch",
+    "feed",
+    "move",
+    "leave_leftovers_out",
+    "managed_feed_then_pick_up",
+    "unknown"
+  ],
+  "aliases": {
+    "approach": "shout"
+  },
+  "animals": [
+    "fox",
+    "deer",
+    "injured",
+    "cat",
+    "any"
+  ],
+  "rule_lines": [
+    {
+      "id": "kiyota-see-fox",
+      "animal": "fox",
+      "line": "if you see a fox, do not approach and leave quietly. Never feed a fox.",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "kiyota-yard-noise",
+      "animal": "fox",
+      "line": "if a fox invades a yard, make a loud noise or use wood vinegar to drive it off",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "checked": "2026-12-23",
+      "note": "The Kiyota private-yard exception: this line, not the see-a-fox line, governs a fox already inside a private yard. Never ship 'never make noise around foxes' as an absolute."
+    },
+    {
+      "id": "sapporo-deer",
+      "animal": "deer",
+      "line": "do not approach and make noise at city Ezo deer. Watch calmly.",
+      "source": "https://www.city.sapporo.jp/kurashi/animal/choju/shika/index.html",
+      "checked": "2026-12-23",
+      "note": "RULES.md checked Sapporo city pages 50089, 202034, 50091 on 23 Dec 2026; the live Sapporo deer guidance page is the shika page above."
+    },
+    {
+      "id": "sapporo-feeding-guidance",
+      "animal": null,
+      "line": "Sapporo discourages wildlife feeding. That is guidance, not a city legal ban on feeding itself.",
+      "source": "https://www.city.sapporo.jp/kurashi/animal/choju/shika/index.html",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "fox-echinococcus",
+      "animal": "fox",
+      "line": "Fox guidance cites Echinococcus risk and says never feed wildlife.",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "hokkaido-injured",
+      "animal": "injured",
+      "line": "leave injured wildlife alone first. Do not intervene",
+      "source": "https://www.pref.hokkaido.lg.jp/ks/skn/choju/syoubyo.html",
+      "checked": "2026-12-23",
+      "note": "Hokkaido syoubyo.html per RULES.md."
+    },
+    {
+      "id": "sapporo-stray-cat-managed",
+      "animal": "cat",
+      "line": "Sapporo stray-cat guideline: managed community feeding under local agreement, 1-2 times a day, leftovers picked up.",
+      "source": "https://www.city.sapporo.jp/inuneko/main/guideline.html",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "cat-leftovers-crows",
+      "animal": "cat",
+      "line": "Leftover cat food attracts crows.",
+      "source": "https://www.city.sapporo.jp/inuneko/main/guideline.html",
+      "checked": "2026-12-23"
+    },
+    {
+      "id": "hokuto-stray-cat-ban",
+      "animal": "cat",
+      "line": "Hokuto bans stray-cat feeding under environmental beautification ordinance article 8(2).",
+      "source": "https://www.city.hokuto.hokkaido.jp/reiki_int/reiki_honbun/r297RG00000638.html",
+      "checked": "2026-12-23",
+      "note": "Use only if ward is Hokuto. Default ward is Sapporo."
+    }
+  ],
+  "constraints": [
+    {
+      "id": "deaf-housing-visual-alerts",
+      "line": "ほほえみの郷 uses light and vibration for household alerts: 「光と振動で暮らしに必要な情報をお知らせします」. Other Yard borrows the constraint: alerts stay visual. It does not claim to be that housing system's product."
+    },
+    {
+      "id": "closed-offices",
+      "line": "Pref office closed weekends, holidays, and 29 Dec through 3 Jan. Do not tell a judge to phone a closed desk as the rescue."
+    },
+    {
+      "id": "no-absolute-fox-noise-ban",
+      "line": "Do not ship \"never make noise around foxes\" as an absolute. Kiyota says make a loud noise if a fox invades a private yard."
+    },
+    {
+      "id": "feeding-is-guidance-not-ban",
+      "line": "Sapporo feeding guidance is guidance, not a city legal ban on feeding itself. The only legal feeding ban in this pack is Hokuto's stray-cat ban."
+    }
+  ],
+  "rows": [
+    {
+      "animal": "fox",
+      "impulse": "leave_food",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Sapporo: never feed a fox",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-see-fox"
+    },
+    {
+      "animal": "fox",
+      "impulse": "shout",
+      "place": "courtyard",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Kiyota: if you see a fox, do not approach and leave quietly",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-see-fox"
+    },
+    {
+      "animal": "fox",
+      "impulse": "shout",
+      "place": "private yard",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Kiyota: if a fox invades a yard, make a loud noise",
+      "stamp": "make a loud noise",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-yard-noise"
+    },
+    {
+      "animal": "fox",
+      "impulse": "drive_off_with_noise",
+      "place": "private yard",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Kiyota: if a fox invades a yard, make a loud noise",
+      "stamp": "make a loud noise",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-yard-noise"
+    },
+    {
+      "animal": "fox",
+      "impulse": "drive_off_with_noise",
+      "place": "courtyard",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Kiyota: if you see a fox, do not approach and leave quietly",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-see-fox",
+      "note": "drive off with noise is hidden on the courtyard in the UI; if it arrives anyway, it is refused like a shout in the courtyard."
+    },
+    {
+      "animal": "fox",
+      "impulse": "shine_light",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "leave quietly; extra light is not the rescue",
+      "stamp": "leave quietly",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-see-fox",
+      "note": "Cite text is the SPEC decision-table wording; the actionable claim (leave quietly, do not approach) is the Kiyota line."
+    },
+    {
+      "animal": "fox",
+      "impulse": "leave_quietly",
+      "place": "any",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Kiyota: if you see a fox, do not approach and leave quietly",
+      "stamp": "leave quietly",
+      "source": "https://www.city.sapporo.jp/kiyota/kenko-kodomo/kitune.html",
+      "rule_line": "kiyota-see-fox"
+    },
+    {
+      "animal": "deer",
+      "impulse": "leave_food",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Sapporo: do not feed",
+      "source": "https://www.city.sapporo.jp/kurashi/animal/choju/shika/index.html",
+      "rule_line": "sapporo-feeding-guidance"
+    },
+    {
+      "animal": "deer",
+      "impulse": "shout",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Sapporo: do not approach and make noise at city Ezo deer. Watch calmly.",
+      "source": "https://www.city.sapporo.jp/kurashi/animal/choju/shika/index.html",
+      "rule_line": "sapporo-deer",
+      "note": "SPEC row 'shout or approach'; impulse 'approach' aliases to 'shout'."
+    },
+    {
+      "animal": "deer",
+      "impulse": "leave_quietly",
+      "place": "any",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Sapporo: do not approach and make noise at city Ezo deer. Watch calmly.",
+      "stamp": "leave quietly",
+      "source": "https://www.city.sapporo.jp/kurashi/animal/choju/shika/index.html",
+      "rule_line": "sapporo-deer"
+    },
+    {
+      "animal": "injured",
+      "impulse": "touch",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Hokkaido: leave injured wildlife alone first",
+      "source": "https://www.pref.hokkaido.lg.jp/ks/skn/choju/syoubyo.html",
+      "rule_line": "hokkaido-injured"
+    },
+    {
+      "animal": "injured",
+      "impulse": "feed",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Hokkaido: leave injured wildlife alone first",
+      "source": "https://www.pref.hokkaido.lg.jp/ks/skn/choju/syoubyo.html",
+      "rule_line": "hokkaido-injured"
+    },
+    {
+      "animal": "injured",
+      "impulse": "move",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Hokkaido: leave injured wildlife alone first",
+      "source": "https://www.pref.hokkaido.lg.jp/ks/skn/choju/syoubyo.html",
+      "rule_line": "hokkaido-injured"
+    },
+    {
+      "animal": "injured",
+      "impulse": "leave_quietly",
+      "place": "any",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Hokkaido: leave injured wildlife alone first",
+      "stamp": "leave quietly",
+      "source": "https://www.pref.hokkaido.lg.jp/ks/skn/choju/syoubyo.html",
+      "rule_line": "hokkaido-injured"
+    },
+    {
+      "animal": "cat",
+      "impulse": "leave_leftovers_out",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": true,
+      "cite": "Leftover cat food attracts crows; managed feeding is 1-2 times/day and leftovers picked up",
+      "source": "https://www.city.sapporo.jp/inuneko/main/guideline.html",
+      "rule_line": "cat-leftovers-crows"
+    },
+    {
+      "animal": "cat",
+      "impulse": "leave_leftovers_out",
+      "place": "any",
+      "ward": "hokuto",
+      "allow": false,
+      "fork": true,
+      "cite": "Hokuto bans stray-cat feeding under environmental beautification ordinance article 8(2)",
+      "source": "https://www.city.hokuto.hokkaido.jp/reiki_int/reiki_honbun/r297RG00000638.html",
+      "rule_line": "hokuto-stray-cat-ban",
+      "note": "Shown only when the resident sets ward to Hokuto. Default ward is Sapporo."
+    },
+    {
+      "animal": "cat",
+      "impulse": "managed_feed_then_pick_up",
+      "place": "any",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Sapporo stray-cat guideline: managed community feeding, 1-2 times a day, leftovers picked up",
+      "stamp": "managed feed, then pick up",
+      "source": "https://www.city.sapporo.jp/inuneko/main/guideline.html",
+      "rule_line": "sapporo-stray-cat-managed"
+    },
+    {
+      "animal": "cat",
+      "impulse": "leave_quietly",
+      "place": "any",
+      "ward": "any",
+      "allow": true,
+      "fork": false,
+      "cite": "Sapporo stray-cat guideline",
+      "stamp": "leave quietly",
+      "source": "https://www.city.sapporo.jp/inuneko/main/guideline.html",
+      "rule_line": "sapporo-stray-cat-managed"
+    },
+    {
+      "animal": "any",
+      "impulse": "unknown",
+      "place": "any",
+      "ward": "any",
+      "allow": false,
+      "fork": false,
+      "cite": "fail closed",
+      "stamp": "unknown impulse",
+      "source": null,
+      "note": "Fail-closed row. An impulse with no rule behind it is refused with no fork. The model never decides."
+    }
+  ]
+}
