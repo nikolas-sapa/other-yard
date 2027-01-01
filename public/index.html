@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Other Yard</title>
+<meta name="description" content="A silent night-courtyard agent. The wrong rescue forks the other yard.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="app">
+
+  <header class="top">
+    <h1 class="visually-hidden">Other Yard</h1>
+    <pre id="status-line" class="status mono" aria-live="polite">yard  waking
+checkpoint  none
+fork  none
+connectors  github  openrouter
+keys on disk  none</pre>
+  </header>
+
+  <figure class="courtyard-figure">
+    <canvas id="courtyard" width="1200" height="520"
+      aria-label="Night courtyard: a housing block with a hanging lamp lights a dithered yard. The animal and the leftover bowl appear here once chosen."></canvas>
+    <p id="scene-caption" class="visually-hidden" aria-live="polite"></p>
+    <div id="split-text" class="split-text" hidden>
+      <div class="split-col" id="split-left">
+        <h2>Other yard</h2>
+        <p class="split-sub" id="split-left-sub"></p>
+        <p class="stamp split-stamp" id="split-left-stamp"></p>
+      </div>
+      <div class="split-col" id="split-right">
+        <h2>This courtyard</h2>
+        <p class="split-sub">What you actually do: <span id="split-right-act">leave quietly</span></p>
+        <p class="stamp split-stamp" id="split-right-stamp">leave quietly</p>
+      </div>
+    </div>
+  </figure>
+
+  <section class="controls" aria-label="Courtyard controls">
+    <p id="pending" class="pending">Nothing chosen yet. Pick an animal, a place, then an action.</p>
+
+    <fieldset class="group" id="animal-group">
+      <legend>Which animal is here?</legend>
+      <div class="taps" id="animal-taps"></div>
+    </fieldset>
+
+    <fieldset class="group" id="place-group">
+      <legend>Where is the animal?</legend>
+      <div class="taps" id="place-taps"></div>
+    </fieldset>
+
+    <fieldset class="group" id="impulse-group">
+      <legend>What do you want to do?</legend>
+      <div class="taps" id="impulse-taps"></div>
+    </fieldset>
+
+    <div id="result" class="result">
+      <p class="error" id="error" role="alert" hidden></p>
+      <p class="stamp" id="stamp" hidden></p>
+      <p class="cite" id="cite" hidden></p>
+    </div>
+
+    <section class="log-section" aria-labelledby="night-log-h">
+      <h2 class="mono" id="night-log-h">night log</h2>
+      <ol id="night-log" class="night-log mono"></ol>
+    </section>
+  </section>
+
+</main>
+<script type="module" src="/ui.js"></script>
+</body>
+</html>
