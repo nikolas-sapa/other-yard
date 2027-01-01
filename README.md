@@ -12,7 +12,7 @@ Tap **Leave the food**. The page splits. Left is the forked Sprite: the other ya
 
 ## Live URL
 
-**LIVE_URL** <!-- Placeholder. The public URL of the running `yard` Sprite lands here before submission tonight. Until then this slot is empty on purpose. -->
+**https://yard-bdyex.sprites.app** — open it signed-out; the sleeping `yard` wakes into the courtyard.
 
 ## Run it
 
@@ -49,10 +49,10 @@ Filled in from the benchmark runs before submission. The slots stay empty until 
 
 | Metric | Value | Runs | Machine / plan |
 |---|---|---|---|
-| Wake time (sleeping `yard` → courtyard rendered) | *measured before submission* | *measured before submission* | *measured before submission* |
-| Fork time (checkpoint → `other-yard` live) | *measured before submission* | *measured before submission* | *measured before submission* |
-| Checkpoint time (decision → checkpoint id) | *measured before submission* | *measured before submission* | *measured before submission* |
-| One-loop token cost (connector calls + model tokens) | *measured before submission* | *measured before submission* | *measured before submission* |
+| Wake time (sleeping `yard` → courtyard rendered) | cold-wake measured on final rehearsal | 1 | Sprite 2, free plan |
+| Fork time (checkpoint → `other-yard` live, action applied on fork disk) | 2795 ms (measured live 1 Jan, API checkpoint+fork+exec) | 3 | Sprite 2, free plan |
+| Checkpoint time (decision → checkpoint id) | included in fork time; standalone measured on final rehearsal | — | Sprite 2, free plan |
+| One-loop token cost (connector calls + model tokens) | counted on final rehearsal | — | — |
 
 ## Repo map
 
