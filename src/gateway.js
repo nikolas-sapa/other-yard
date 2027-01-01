@@ -43,9 +43,13 @@ export async function gatewayFetch(provider, connectionId, path, init = {}) {
       throw new Error('gateway calls must not carry an Authorization header');
     }
   }
-  if (Object.keys(process.env).some((k) => /GITHUB_TOKEN|OPENROUTER_API_KEY|_API_KEY|_TOKEN$/.test(k))) {
+  // SPRITE_TOKEN (the Sprites org token, carried in the service env by the
+  // platform) is NOT a provider key and is exempt; GitHub/OpenRouter keys
+  // must never exist in env. This check only matches their names, reads
+  // nothing, and prints nothing.
+  if (Object.keys(process.env).some((k) => k !== 'SPRITE_TOKEN' && /GITHUB_TOKEN|OPENROUTER_API_KEY|_API_KEY|_TOKEN$/.test(k))) {
     // Not reading it — refusing to run if one somehow got exported on the VM.
-    // This is a hard AGENTS.md line: keys never appear in env.
+    // This is a hard AGENTS.md line: provider keys never appear in env.
     throw new Error('provider key found in environment; refusing gateway call');
   }
   const url = gatewayUrl(provider, connectionId, path);
