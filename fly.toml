@@ -1,0 +1,17 @@
+# Other Yard on a Fly.io Sprite.
+# Created with: fly sprites create yard --config fly.toml
+# The Sprite carries a durable disk, a public http service on 8080,
+# a strict egress policy, and dusk/dawn automations in Asia/Tokyo.
+
+app = "yard"
+primary_region = "nrt"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+
+[checks]
+  [checks.health]
+    port = 8080
+    type = "http"
+    path = "/api/status"
