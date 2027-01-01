@@ -21,7 +21,7 @@ Social access: the UI is visual only. No speech output. Deaf and hard-of-hearing
 - A chatbot, a wildlife encyclopedia, or a city hotline.
 - Camera species ID. The resident taps fox, deer, injured animal, or cat.
 - Copying Airlock's two-Sprite malware chamber.
-- Connector stuffing. v1 uses GitHub and OpenRouter only.
+- Connector stuffing. v1 uses GitHub plus one model connector.
 - Deepgram speech. TTS would break silence. Listen-only captions are a later daily-challenge hook, not v1.
 - Product code before 26 Dec 2026.
 
@@ -36,7 +36,7 @@ Social access: the UI is visual only. No speech output. Deaf and hard-of-hearing
 
 - Hack-mas: personal agent on a Sprite, at least one connector, built during 26 Dec 2026 to 1 Jan 2027, one entry.
 - Free plan: 3 Sprites in the org, running or not. Other Yard uses at most 2 live Sprites: `yard` plus one live fork.
-- OpenRouter managed access varies by organization. Try managed first. Fall back to a BYOK OpenRouter connector. Do not put the key on the Sprite either way.
+- OpenRouter has no managed connector in this organization; the model connector is a Fly custom API connector. Do not put any key on the Sprite either way.
 - UI tokens if a web UI is built: Geist Sans, accent `#006bff`, no orange, no emoji.
 
 ## Core loop
@@ -52,14 +52,14 @@ Social access: the UI is visual only. No speech output. Deaf and hard-of-hearing
 
 ## Sprite architecture
 
-- Sprite `yard`: durable disk, public `http` service on 8080, automations, checkpoint before each decision, egress policy that allows only what the gateway and Fly need. Connector grants: GitHub read of the rule pack, OpenRouter chat.
+- Sprite `yard`: durable disk, public `http` service on 8080, automations, checkpoint before each decision, egress policy that allows only what the gateway and Fly need. Connector grants: GitHub read of the rule pack, Anthropic chat (custom API connector).
 - Fork `other-yard`: created from the checkpoint at refuse time. Inherits disk and egress. Automations on the fork are paused so the dusk job does not double-run. Destroyed after the demo beat.
 - No second control Sprite. Airlock needed that because untrusted documents ran next to connectors. Here the untrusted thing is a tap, and the proof is the fork, not a chamber.
 
 ## Connectors
 
 - GitHub: fetch `rules/pack.json` from this repo at wake. Load-bearing because the cited rules can change without baking a token into the VM.
-- OpenRouter: model proposes species confirmation and impulse label. Load-bearing because the proposal is a model call. Code still decides.
+- Model connector (Anthropic via Fly custom API): model proposes species confirmation and impulse label. Load-bearing because the proposal is a model call. Code still decides.
 
 ## Decision table
 
@@ -97,9 +97,9 @@ Hokuto stray-cat feeding ban is shown only if the resident sets the ward to Hoku
 - Leave-quietly on a fox does not fork.
 - Private-yard fox shout is allowed. Courtyard fox shout is refused.
 - Injured-animal touch is refused.
-- `env` and disk on `yard` contain no GitHub or OpenRouter token.
+- `env` and disk on `yard` contain no GitHub or model-provider token.
 - GitHub connector fetch of the rule pack succeeds from inside `yard`.
-- OpenRouter connector call succeeds from inside `yard`.
+- The model connector call succeeds from inside `yard` through the gateway.
 - After the demo, org Sprite count is 1 (`yard` only) or 2 if a fork is still visible.
 - Tests cover the decision table, including the Kiyota exception and fail-closed unknown impulse.
 - README states the contest window and that v1 does not identify species from photos.

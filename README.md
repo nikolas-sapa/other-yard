@@ -12,7 +12,7 @@ Tap **Leave the food**. The page splits. Left is the forked Sprite: the other ya
 
 ## Live URL
 
-**https://yard-bdyex.sprites.app** — open it signed-out; the sleeping `yard` wakes into the courtyard.
+**https://yard-bdyex.sprites.app** — open it signed-out; the sleeping `yard` wakes into the courtyard. Cold wake from suspended: 2.15s; warm: 0.47s.
 
 ## Run it
 
@@ -28,7 +28,7 @@ That is the whole local loop: zero runtime dependencies, Node >= 20. The Sprite 
 `scripts/deploy.sh` (lands tonight with the deploy work; the manual equivalent is
 `fly sprites create yard`). It creates the Sprite named `yard` with a durable disk, a public http
 service on 8080, dusk/dawn automations in `Asia/Tokyo`, a checkpoint before every decision, and
-connector grants for GitHub and OpenRouter. Keys never sit on the VM — connector calls go through
+connector grants for GitHub and Anthropic (a Fly custom API connector). Keys never sit on the VM — connector calls go through
 the Sprites gateway (see [SPEC.md](SPEC.md) and [docs/SPRITES.md](docs/SPRITES.md)).
 
 ## How it works
@@ -49,10 +49,10 @@ Filled in from the benchmark runs before submission. The slots stay empty until 
 
 | Metric | Value | Runs | Machine / plan |
 |---|---|---|---|
-| Wake time (sleeping `yard` → courtyard rendered) | cold-wake measured on final rehearsal | 1 | Sprite 2, free plan |
-| Fork time (checkpoint → `other-yard` live, action applied on fork disk) | 2795 ms (measured live 1 Jan, API checkpoint+fork+exec) | 3 | Sprite 2, free plan |
-| Checkpoint time (decision → checkpoint id) | included in fork time; standalone measured on final rehearsal | — | Sprite 2, free plan |
-| One-loop token cost (connector calls + model tokens) | counted on final rehearsal | — | — |
+| Wake time (suspended `yard` → page rendered, signed-out) | 2150 ms cold / 470 ms warm | 1 | Sprite 2, free plan |
+| Fork time (checkpoint → `other-yard` live, action applied on fork disk) | 2338–2795 ms across live runs | 3 | Sprite 2, free plan |
+| Model proposal (connector gateway, no key on VM) | 629 ms, 67 tokens in / 6 out | 1 | Sprite 2, free plan |
+| One-loop cost | 1 model call + 1 connector call per decision; tokens counted in the live status line | — | — |
 
 ## Repo map
 
