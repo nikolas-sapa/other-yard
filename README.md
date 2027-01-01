@@ -71,6 +71,10 @@ Filled in from the benchmark runs before submission. The slots stay empty until 
 
 Built on Fly.io Sprites — the forks, checkpoints, sleep/wake, automations, and connector gateway are the product, not hosting. Geist Sans and Geist Mono by Vercel (SIL OFL 1.1). The wildlife rules cite Sapporo, Kiyota, Hokkaido, and Hokuto official pages; full attribution and source links are in [CREDITS.md](CREDITS.md).
 
+## Evidence
+
+A real night log from the live yard, frozen as a judge-checkable artifact: [artifacts/night-log-2027-01-01.jsonl](artifacts/night-log-2027-01-01.jsonl) — one line per decision, each with the cite the table applied, the model proposal (a proposal, never a decision), and the token cost.
+
 ## Scope notes
 
 - v1 does not identify species from photos; the resident taps fox, deer, injured, or cat.
