@@ -6,6 +6,10 @@ Honest attribution for Other Yard. No fluff: these are the things we did not bui
 
 - **Geist** (Sans and Mono) by [Vercel](https://vercel.com/font) — licensed under the [SIL Open Font License 1.1](https://github.com/vercel/geist-font/blob/main/LICENSE.txt). Geist Sans carries all readable type in the courtyard; Geist Mono carries the night log and status line.
 
+## Illustration
+
+The winter courtyard background and fox sprite were generated with Factory's image tool and prepared for this project. The lamp, dither, labels, and two-yard composition are drawn by the app.
+
 ## Runtime
 
 - **Node.js** (>= 20) — [MIT license](https://github.com/nodejs/node/blob/main/LICENSE). Other Yard has zero runtime dependencies; the tests run on the built-in `node:test` runner.

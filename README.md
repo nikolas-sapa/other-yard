@@ -8,7 +8,7 @@ Built for Fly.io Hack-mas, 26 Dec 2026 to 1 Jan 2027. One entry. Runs on a [Spri
 
 Dark courtyard. Housing block. Dithered lamp. A named fox at the edge of the light. A bowl of leftovers. No chat box. No sound.
 
-Tap **Leave the food**. The page splits. Left is the forked Sprite: the other yard, where the fox comes back and the official rule is cited. Right is this yard, still quiet, stamped **leave quietly**.
+The fox and courtyard are selected when you arrive. Tap **leave food** to see the emptied bowl beside the original yard, and read Sapporo's rule. The receipt shows the checkpoint, what the fork read back, and the official source. Tap **Return to this courtyard** to close that comparison, then try **leave quietly** to see the no-fork path.
 
 ## Live URL
 
@@ -24,7 +24,9 @@ npm test          # decision-table tests, fail-closed checks
 npm start         # serves the courtyard on :8080
 ```
 
-That is the whole local loop: zero runtime dependencies, Node >= 20. The Sprite deploy path is
+Open [localhost:8080](http://localhost:8080). With no Sprite credentials or Fly organization configured, you can try the decisions and the comparison locally without creating cloud Sprites.
+
+The app has zero runtime dependencies and requires Node 20 or newer. The Sprite deploy path is
 `scripts/deploy.sh` (lands tonight with the deploy work; the manual equivalent is
 `fly sprites create yard`). It creates the Sprite named `yard` with a durable disk, a public http
 service on 8080, dusk/dawn automations in `Asia/Tokyo`, a checkpoint before every decision, and

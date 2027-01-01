@@ -154,9 +154,11 @@ export async function githubFetchRulePack({ fetchImpl = fetch } = {}) {
  */
 export async function modelPropose(messages, { fetchImpl = fetch } = {}) {
   try {
-    const connectionId = await findConnectionId('custom_api', fetchImpl);
+    const signal = AbortSignal.timeout(4000);
+    const boundedFetch = (url, init) => fetchImpl(url, { ...init, signal });
+    const connectionId = await findConnectionId('custom_api', boundedFetch);
     const res = await gatewayFetch('custom_api', connectionId, 'v1/messages', {
-      fetchImpl,
+      fetchImpl: boundedFetch,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

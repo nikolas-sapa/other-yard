@@ -59,7 +59,7 @@ function failClosed(pack, stampOverride) {
  * @param {{ animal: string, place?: string, impulse: string, ward?: string }} input
  * @returns {{ verdict: 'allow'|'refuse', fork: boolean, cite: string|null, stamp: string }}
  */
-export function decide(input) {
+export function decide(input, { includeSource = false } = {}) {
   if (!packState.ok) {
     // Fail closed: no rule pack, no allow, no fork.
     return { verdict: 'refuse', fork: false, cite: null, stamp: 'rules unavailable' };
@@ -114,6 +114,7 @@ export function decide(input) {
     fork: row.fork === true,
     cite: row.cite,
     stamp: row.stamp ?? row.cite,
+    ...(includeSource ? { source: row.source } : {}),
   };
 }
 

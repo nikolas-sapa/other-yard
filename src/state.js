@@ -1,6 +1,6 @@
 // Other Yard — shared runtime state for the `yard` Sprite.
 // Owned by issue #9 / #10 (server + fork proof). No secrets live here:
-// everything under DATA_DIR is night-log lines and counters only.
+// DATA_DIR contains runtime records, not provider credentials.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -104,7 +104,9 @@ export async function setForkState(fork) {
     return null;
   }
   const record = { createdAt: new Date().toISOString(), ...fork };
-  await fs.writeFile(FORK_STATE_FILE, JSON.stringify(record), 'utf8');
+  const temp = `${FORK_STATE_FILE}.tmp`;
+  await fs.writeFile(temp, JSON.stringify(record), { encoding: 'utf8', mode: 0o600 });
+  await fs.rename(temp, FORK_STATE_FILE);
   return record;
 }
 

@@ -4,27 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Other Yard</title>
-<meta name="description" content="A silent night-courtyard agent. The wrong rescue forks the other yard.">
-<link rel="icon" href="data:,">
+<meta name="description" content="A night observation in Sapporo. See what happens when you act, and what stays unchanged when you don't.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Cpath d='M5 5H27V14H5ZM16 14V20M12 23L14 20H18L20 23ZM16 26V28' fill='none' stroke='%23d6e4ff' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main id="app">
+<main id="app" data-phase="ready">
 
-  <header class="top">
-    <h1 class="visually-hidden">Other Yard</h1>
-    <pre id="status-line" class="status mono" aria-live="polite">yard  waking
-checkpoint  none
-fork  none
-connectors  github  openrouter
-keys on disk  none</pre>
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M5 5H27V14H5ZM16 14V20M12 23L14 20H18L20 23ZM16 26V28"
+          stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+      <h1>Other Yard</h1>
+    </div>
+    <p class="masthead-note"><span>Sapporo</span><span>Night observation</span></p>
   </header>
 
-  <figure class="courtyard-figure">
-    <canvas id="courtyard" width="1200" height="520"
-      aria-label="Night courtyard: a housing block with a hanging lamp lights a dithered yard. The animal and the leftover bowl appear here once chosen."></canvas>
-    <p id="scene-caption" class="visually-hidden" aria-live="polite"></p>
-    <div id="split-text" class="split-text" hidden>
+  <figure class="courtyard-figure" aria-label="Courtyard scene">
+    <div id="split-text" class="split-text" role="region" aria-label="Courtyard comparison" tabindex="-1" hidden>
       <div class="split-col" id="split-left">
         <h2>Other yard</h2>
         <p class="split-sub" id="split-left-sub"></p>
@@ -36,37 +35,64 @@ keys on disk  none</pre>
         <p class="stamp split-stamp" id="split-right-stamp">leave quietly</p>
       </div>
     </div>
+    <canvas id="courtyard" width="1200" height="520"
+      aria-label="Night courtyard illustration" aria-describedby="scene-caption"></canvas>
+    <p id="scene-caption" class="visually-hidden" aria-live="polite"></p>
+    <section id="proof" class="proof" aria-labelledby="proof-title" hidden>
+      <div class="proof-heading">
+        <h2 id="proof-title">Decision receipt</h2>
+        <a id="rule-source" target="_blank" rel="noopener noreferrer" hidden>Official rule ↗</a>
+      </div>
+      <dl class="proof-steps" aria-live="polite">
+        <div><dt>Checkpoint</dt><dd id="proof-checkpoint"></dd></div>
+        <div><dt>Other yard</dt><dd id="proof-fork"></dd></div>
+        <div><dt>Return</dt><dd id="proof-return"></dd></div>
+      </dl>
+    </section>
+    <button type="button" id="return-to-yard" hidden>Return to this courtyard</button>
   </figure>
 
   <section class="controls" aria-label="Courtyard controls">
-    <p id="pending" class="pending">Nothing chosen yet. Pick an animal, a place, then an action.</p>
-
-    <fieldset class="group" id="animal-group">
-      <legend>Which animal is here?</legend>
-      <div class="taps" id="animal-taps"></div>
-    </fieldset>
-
-    <fieldset class="group" id="place-group">
-      <legend>Where is the animal?</legend>
-      <div class="taps" id="place-taps"></div>
-    </fieldset>
-
     <fieldset class="group" id="impulse-group">
       <legend>What do you want to do?</legend>
       <div class="taps" id="impulse-taps"></div>
     </fieldset>
 
+    <p id="pending" class="pending" role="status">Choose an action, or change the animal and place.</p>
     <div id="result" class="result">
       <p class="error" id="error" role="alert" hidden></p>
       <p class="stamp" id="stamp" hidden></p>
       <p class="cite" id="cite" hidden></p>
     </div>
 
+    <details class="scene-settings">
+      <summary>Change animal or place</summary>
+      <div class="settings-options">
+        <fieldset class="group" id="animal-group">
+          <legend>Which animal is here?</legend>
+          <div class="taps" id="animal-taps"></div>
+        </fieldset>
+
+        <fieldset class="group" id="place-group">
+          <legend>Where is the animal?</legend>
+          <div class="taps" id="place-taps"></div>
+        </fieldset>
+      </div>
+    </details>
+
     <section class="log-section" aria-labelledby="night-log-h">
       <h2 class="mono" id="night-log-h">night log</h2>
       <ol id="night-log" class="night-log mono"></ol>
     </section>
   </section>
+
+  <footer class="runtime" aria-label="Runtime status">
+    <pre id="status-line" class="status mono" aria-live="polite">yard  <span class="live">waking</span>
+checkpoint  <span>none</span>
+fork  <span>none</span>
+connectors  <span>github  openrouter</span>
+keys on disk  <span>none</span></pre>
+  </footer>
 
 </main>
 <script type="module" src="/ui.js"></script>

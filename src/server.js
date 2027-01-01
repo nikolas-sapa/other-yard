@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import * as state from './state.js';
 import * as sprites from './sprites.js';
 import * as gateway from './gateway.js';
+import { closeProof, recordDecision, resumeProofCleanup } from './proof.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -130,6 +131,7 @@ async function statusBody() {
   const bootAgeMs = Date.now() - START_TIME;
   const spriteState = flyState ?? (bootAgeMs < 2000 ? 'waking' : 'running');
   return {
+    mode: sprites.transportAvailable() ? 'sprite' : 'local',
     sprite: spriteState,
     checkpoint: `v${checkpointVersion}`,
     fork: fork ? fork.name : 'none',
@@ -144,17 +146,6 @@ async function statusBody() {
 // Decide flow (SPEC.md core loop, steps 4-6)
 // ---------------------------------------------------------------------------
 
-// The fork-side apply is a fixed argv built from the decision verdict only —
-// never raw judge input — so nothing untrusted reaches `fly sprites exec`.
-function applyCommandFor(decision, input) {
-  const summary = `${input.animal} ${input.impulse} (${input.place}, ward ${input.ward})`;
-  return [
-    '/bin/sh',
-    '-c',
-    `printf '%s' '${summary.replace(/'/g, "")} | refused action applied on the other yard' > "$HOME/other-yard-refused-action.txt"`,
-  ];
-}
-
 async function handleDecide(req, res) {
   let input;
   try {
@@ -164,13 +155,13 @@ async function handleDecide(req, res) {
   }
   const { animal, place, impulse, ward } = input ?? {};
   if (
-    typeof animal !== 'string' || !animal.trim() ||
-    typeof place !== 'string' || !place.trim() ||
-    typeof impulse !== 'string' || !impulse.trim()
+    ![animal, place, impulse].every(value => typeof value === 'string' && value.trim() && value.length <= 128) ||
+    (typeof ward === 'string' && ward.length > 128)
   ) {
-    return sendJson(res, 400, { error: 'animal, place and impulse are required strings' });
+    return sendJson(res, 400, { error: 'animal, place and impulse must be short, non-empty strings' });
   }
   const wardValue = typeof ward === 'string' && ward.trim() ? ward.trim() : 'Sapporo';
+  const choice = { animal: animal.trim(), place: place.trim(), impulse: impulse.trim(), ward: wardValue };
 
   // Model proposes (gateway call, fail-closed to null on any failure — the
   // decision below runs from the table alone, visibly). Measured for the
@@ -190,27 +181,14 @@ async function handleDecide(req, res) {
   let decision;
   try {
     decision = decideImpl
-      ? await decideImpl({ animal: animal.trim(), place: place.trim(), impulse: impulse.trim(), ward: wardValue })
+      ? await decideImpl(choice, { includeSource: true })
       : failClosedDecide();
   } catch {
     decision = failClosedDecide();
   }
 
-  // 1) checkpoint before every decision, 2) write the night log, 3) on
-  // refuse+fork run the fork flow. The yard never applies the refused action.
-  let checkpointInfo = null;
-  let checkpointError = null;
-  try {
-    checkpointInfo = await sprites.checkpoint('before decision');
-  } catch (err) {
-    checkpointError = String(err.message);
-  }
-
-  const logLine = await state.appendNightLog({
-    animal: animal.trim(),
-    place: place.trim(),
-    impulse: impulse.trim(),
-    ward: wardValue,
+  const proof = await recordDecision(choice, decision, {
+    ...choice,
     verdict: decision.verdict,
     cite: decision.cite,
     stamp: decision.stamp,
@@ -220,23 +198,6 @@ async function handleDecide(req, res) {
     tokensOut: proposal?.usage?.output_tokens ?? 0,
   });
 
-  let forkResult = null;
-  let forkError = null;
-  if (decision.verdict === 'refuse' && decision.fork === true) {
-    try {
-      forkResult = await sprites.refuseFork({
-        applyOnFork: applyCommandFor(decision, {
-          animal: animal.trim(), place: place.trim(), impulse: impulse.trim(), ward: wardValue,
-        }),
-      });
-    } catch (err) {
-      // Fallback from DEMO.md: the split does not happen; this yard stamps the
-      // refusal anyway and says the other yard could not be shown, with reason.
-      forkError = String(err.message);
-      await state.setForkState(null);
-    }
-  }
-
   const status = await statusBody();
   return sendJson(res, 200, {
     ...decision,
@@ -244,10 +205,7 @@ async function handleDecide(req, res) {
     proposalFailed: proposal == null,
     modelMs,
     checkpoint: status.checkpoint,
-    checkpointError,
-    fork: forkResult,
-    forkError,
-    nightLogLine: logLine,
+    ...proof,
     status,
   });
 }
@@ -274,11 +232,24 @@ async function handle(req, res) {
       const wake = await sprites.wake();
       return sendJson(res, 200, { ...wake, status: await statusBody() });
     }
-    // Demo teardown (DEMO.md 45-55s): the UI calls this after the judge
-    // leaves the other yard, so the org returns to 1 Sprite.
     if (pathname === '/api/fork/destroy' && req.method === 'POST') {
-      const destroyed = await sprites.teardownFork();
-      return sendJson(res, 200, { destroyed, status: await statusBody() });
+      let body;
+      try {
+        body = await readJsonBody(req, 512);
+      } catch {
+        return sendJson(res, 400, { error: 'invalid proof session' });
+      }
+      if (typeof body?.leaseId !== 'string' || body.leaseId.length !== 36) {
+        return sendJson(res, 400, { error: 'proof session required' });
+      }
+      let result;
+      try {
+        result = await closeProof(body.leaseId);
+      } catch {
+        return sendJson(res, 503, { error: 'fork cleanup could not be confirmed' });
+      }
+      if (!result) return sendJson(res, 409, { error: 'another proof session owns this fork' });
+      return sendJson(res, 200, { ...result, status: await statusBody() });
     }
     if (pathname.startsWith('/api/')) {
       return sendJson(res, 404, { error: 'not found' });
@@ -287,13 +258,14 @@ async function handle(req, res) {
       return sendJson(res, 405, { error: 'method not allowed' });
     }
     return await serveStatic(req, res, pathname);
-  } catch (err) {
+  } catch {
     // Fail closed, visibly (DEMO.md): a plain error, no stack to a judge.
-    return sendJson(res, 500, { error: 'yard error', detail: String(err.message) });
+    return sendJson(res, 500, { error: 'yard error' });
   }
 }
 
 export function createServer() {
+  void resumeProofCleanup();
   return http.createServer((req, res) => {
     handle(req, res);
   });

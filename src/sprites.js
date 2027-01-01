@@ -44,9 +44,9 @@ const SPRITE_TOKEN = process.env.SPRITE_TOKEN || '';
 const API_BASE = process.env.SPRITES_API_BASE || 'https://api.sprites.dev';
 const API_VERSION = '2026-12-01';
 
-const FORK_BUSY_RE = /fork_source_busy|409|conflict/i;
-const FORK_RETRIES = 5; // free plan: 10 creates/minute
-const FORK_RETRY_DELAY_MS = 7000;
+const FORK_BUSY_RE = /fork_source_busy/i;
+const FORK_RETRIES = 2;
+const FORK_RETRY_DELAY_MS = 2500;
 const KEEP_AWAKE_FOR = '5m';
 
 /** True when the pure-REST transport is active (inside the Sprite). */
@@ -78,12 +78,13 @@ function authHeaders(extra = {}) {
 }
 
 function redact(text) {
-  return String(text ?? '').replaceAll(SPRITE_TOKEN, '***');
+  return SPRITE_TOKEN ? String(text ?? '').replaceAll(SPRITE_TOKEN, '***') : String(text ?? '');
 }
 
 async function apiFetch(path, init = {}) {
   const res = await fetch(`${API_BASE}/v1${path}`, {
     ...init,
+    signal: AbortSignal.timeout(8000),
     headers: authHeaders(init.headers || {}),
   });
   if (!res.ok) {
@@ -295,12 +296,16 @@ export async function spriteState() {
  * falling back to the local `vN` counter otherwise.
  */
 export async function checkpoint(comment = 'before decision') {
-  const version = await state.bumpCheckpointVersion();
   if (apiMode()) {
     const { id } = await apiCheckpoint(comment);
+    const version = await state.bumpCheckpointVersion();
     return { id, version };
   }
-  if (!hasFlyctl()) return { id: `v${version}-local`, version };
+  if (!hasFlyctl()) {
+    const version = await state.bumpCheckpointVersion();
+    return { id: `v${version}-local`, version };
+  }
+  const version = (await state.readCheckpointVersion()) + 1;
   const name = `v${version}`;
   try {
     await runFly([
@@ -310,6 +315,7 @@ export async function checkpoint(comment = 'before decision') {
   } catch (err) {
     throw flyError(err, ['checkpoint', 'create', '-s', SPRITE]);
   }
+  await state.bumpCheckpointVersion();
   return { id: name, version };
 }
 
@@ -346,11 +352,12 @@ export async function forkSprite({ checkpointId, name = FORK_NAME }) {
 
 /** Destroy the fork. Safe to call when it is already gone. */
 export async function destroyFork(name = FORK_NAME) {
+  if (name === SPRITE) throw new Error('Cannot remove the original courtyard');
   if (apiMode()) {
     try {
       return await apiDestroy(name);
     } catch (err) {
-      if (err.status === 404 || /not.?found|does not exist/i.test(String(err.message))) return true;
+      if (err.status === 404) return true;
       throw err;
     }
   }
@@ -403,25 +410,29 @@ export async function execOn(sprite, argv) {
  *   fork id + measured ms. The yard itself is never dirtied: the apply
  *   command runs on the fork only, after the checkpoint snapshot.
  *
- * applyOnFork: argv array executed on the fork, e.g.
- *   ['/bin/sh', '-c', 'printf "leave food" > "$HOME/other-yard-refused-action.txt"']
- * Caller supplies it from the decision, not from the judge's raw input.
+ * The receipt proves the fork ran the fixed write-and-read command.
  */
-export async function refuseFork({ applyOnFork, forkName = FORK_NAME, checkpointComment = 'before refused decision' }) {
+export async function refuseFork({ checkpoint: cp, receiptId, leaseId, ttlMs, choice }) {
   const t0 = Date.now();
-  const cp = await checkpoint(checkpointComment);
+  if (FORK_NAME === SPRITE) throw new Error('The fork must not be the original courtyard');
+  const simulated = !transportAvailable();
   await holdKeepAwake();
-  const fork = await forkSprite({ checkpointId: cp.id, name: forkName });
-  await state.setForkState({ name: fork.name, checkpointId: cp.id });
-  let applied = null;
-  let applyError = null;
-  if (applyOnFork) {
+  const fork = await forkSprite({ checkpointId: cp.id });
+  const active = await state.setForkState({
+    name: fork.name, checkpointId: cp.id, simulated, leaseId,
+    expiresAt: new Date(Date.now() + ttlMs).toISOString(),
+  });
+  let applied = false;
+  if (!simulated) {
     try {
-      await execOn(fork.name, applyOnFork);
-      applied = true;
-    } catch (err) {
-      applied = false;
-      applyError = redact(String(err.message));
+      const { stdout } = await execOn(fork.name, [
+        '/bin/sh', '-c',
+        'printf "OY-RECORDED:%s\\n%s\\n" "$1" "$2" > "$HOME/other-yard-refused-action.txt" && cat "$HOME/other-yard-refused-action.txt"',
+        'other-yard-receipt', receiptId, JSON.stringify(choice),
+      ]);
+      applied = String(stdout).includes(`OY-RECORDED:${receiptId}`);
+    } catch {
+      // A failed write or readback is never presented as fork proof.
     }
   }
   return {
@@ -430,21 +441,19 @@ export async function refuseFork({ applyOnFork, forkName = FORK_NAME, checkpoint
     checkpointVersion: cp.version,
     ms: Date.now() - t0,
     applied,
-    applyError,
+    simulated,
+    receiptId: applied ? receiptId : null,
+    expiresAt: active.expiresAt,
   };
 }
 
 /**
  * Demo teardown: destroy the fork via DELETE /v1/sprites/{name} and clear
- * its state. Keeps the org within the 3-Sprite free-plan cap. Never throws
- * into the request path.
+ * its state. Keep the record if deletion fails.
  */
 export async function teardownFork(forkName = FORK_NAME) {
-  try {
-    await destroyFork(forkName);
-  } finally {
-    await state.setForkState(null);
-  }
+  await destroyFork(forkName);
+  await state.setForkState(null);
   return true;
 }
 
